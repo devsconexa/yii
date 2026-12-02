@@ -410,7 +410,17 @@ abstract class CActiveRecord extends CModel
 		if(!array_key_exists($className,self::$_md))
 		{
 			self::$_md[$className]=null; // preventing recursive invokes of {@link getMetaData()} via {@link __get()}
-			self::$_md[$className]=new CActiveRecordMetaData($this);
+			try
+			{
+				self::$_md[$className]=new CActiveRecordMetaData($this);
+			}
+			catch(Throwable $e)
+			{
+				// do not keep the null placeholder, otherwise a transient failure (e.g. a refused DB connection)
+				// would leave this AR class without meta data for the rest of the request
+				unset(self::$_md[$className]);
+				throw $e;
+			}
 		}
 		return self::$_md[$className];
 	}
