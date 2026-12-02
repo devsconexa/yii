@@ -616,9 +616,14 @@ class CHttpRequest extends CApplicationComponent
 	public function getRequestType()
 	{
 		if(isset($_POST['_method']))
-			return strtoupper($_POST['_method']);
+			$override=strtoupper($_POST['_method']);
 		elseif(isset($_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE']))
-			return strtoupper($_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE']);
+			$override=strtoupper($_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE']);
+
+		// Never allow to downgrade request from WRITE methods (POST, PATCH, DELETE, etc)
+		// to read methods (GET, HEAD, OPTIONS) for security reasons.
+		if(isset($override) && !in_array($override,array('GET','HEAD','OPTIONS'),true))
+			return $override;
 
 		return strtoupper(isset($_SERVER['REQUEST_METHOD'])?$_SERVER['REQUEST_METHOD']:'GET');
 	}
@@ -972,11 +977,11 @@ class CHttpRequest extends CApplicationComponent
 						if($matches[4][$i]==='q')
 						{
 							// sanity check on q value
-							$q=(double)$matches[5][$i];
+							$q=(float)$matches[5][$i];
 							if($q>1)
-								$q=(double)1;
+								$q=(float)1;
 							elseif($q<0)
-								$q=(double)0;
+								$q=(float)0;
 							$accept['params'][$matches[4][$i]]=$q;
 						}
 						else
@@ -987,7 +992,7 @@ class CHttpRequest extends CApplicationComponent
 				}
 				// q defaults to 1 if not explicitly given
 				if(!isset($accept['params']['q']))
-					$accept['params']['q']=(double)1;
+					$accept['params']['q']=(float)1;
 				$accepts[] = $accept;
 			}
 		}
